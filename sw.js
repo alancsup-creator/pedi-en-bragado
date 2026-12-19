@@ -1,82 +1,53 @@
-const CACHE_NAME = 'comercio-app-v1';
+const CACHE_NAME = 'peb-v2';
+const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4';
+const urlsToCache = ['./', './index.html', './manifest.json', './icon-192.png', SDK];
 
-// Archivos estáticos principales que queremos precachear
-const urlsToCache = [
-  './',
-  './index.html',
-  './manifest.json'
-];
-
-// 1. Instalación: Guardar recursos estáticos básicos tolerando posibles fallos puntuales
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return Promise.allSettled(
-        urlsToCache.map(url => cache.add(url))
-      );
-    })
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.allSettled(urlsToCache.map(url => cache.add(url)))
+    )
   );
 });
 
-// 2. Activación: Limpieza de cachés antiguas
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames.map(cache => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then(names => Promise.all(names.filter(n => n !== CACHE_NAME).map(n => caches.delete(n))))
+      .then(() => self.clients.claim())
   );
 });
 
-// 3. Estrategia de peticiones (Fetch)
 self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
 
-  // Ignorar métodos que no sean GET
-  if (event.request.method !== 'GET') return;
+  // Supabase y placeholders van directo a la red
+  if (url.hostname.includes('supabase.co') || url.hostname.includes('placehold.co')) return;
+  // Solo manejamos nuestro origen y el SDK; el resto (Unsplash, etc.) lo resuelve el navegador
+  const esNuestro = url.origin === self.location.origin;
+  if (!esNuestro && req.url !== SDK) return;
 
-  // REGLA CRÍTICA: Ignorar Supabase y servicios de placeholders/APIs externas
-  if (
-    url.hostname.includes('supabase.co') ||
-    url.hostname.includes('via.placeholder.com')
-  ) {
-    return; // Pasa directamente a la red sin pasar por el SW
-  }
-
-  // Estrategia Network First para recursos locales
   event.respondWith(
-    fetch(event.request)
-      .then(networkResponse => {
-        // Solo guardamos en caché si la respuesta es válida y pertenece a nuestro origen o esquema HTTP/HTTPS
-        if (
-          networkResponse &&
-          networkResponse.status === 200 &&
-          networkResponse.type === 'basic'
-        ) {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(event.request, responseToCache);
-          });
+    fetch(req)
+      .then(res => {
+        const esRetornoOAuth = url.search.includes('code=') || url.hash.includes('access_token');
+        if (res && res.status === 200 && res.type === 'basic' && !esRetornoOAuth) {
+          const copia = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copia));
         }
-        return networkResponse;
+        return res;
       })
       .catch(async () => {
-        // Intentar responder desde caché si la red falla
-        const cachedResponse = await caches.match(event.request);
-        if (cachedResponse) {
-          return cachedResponse;
+        const enCache = await caches.match(req, { ignoreSearch: true });
+        if (enCache) return enCache;
+        if (req.mode === 'navigate') {
+          const inicio = await caches.match('./index.html');
+          if (inicio) return inicio;
         }
-
-        // Si es una navegación HTML y no hay red ni caché, devolver index.html guardado
-        if (event.request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
+        return new Response('Sin conexión', { status: 503, statusText: 'Offline' });
       })
   );
 });

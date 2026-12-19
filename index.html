@@ -2,18 +2,19 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Pedí en Bragado</title>
   
   <!-- Manifest PWA -->
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Pedienbragado%22%2C%22short_name%22%3A%22Pedienbragado%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%23d97706%22%7D">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#d97706">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   
   <!-- SDK Oficial de Supabase -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <style>
   :root {
     --primary: #d97706;
@@ -26,7 +27,7 @@
     --danger: #dc2626;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-  body { background: var(--bg); color: var(--text); padding-bottom: 75px; }
+  body { background: var(--bg); color: var(--text); padding-bottom: calc(75px + env(safe-area-inset-bottom)); }
   
   /* Encabezado Principal */
   header { background: var(--primary); color: white; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
@@ -51,7 +52,7 @@
     display: flex; 
     justify-content: space-around; 
     align-items: center;
-    padding: 8px 0; 
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); 
     z-index: 999; 
     box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
   }
@@ -101,6 +102,7 @@
   .btn-danger { background: var(--danger); color: white; }
   .btn-success { background: var(--success); color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
   .btn-warning { background: #f59e0b; color: white; }
+  .btn-secondary { background:#64748b; color:white; }
   .btn-google { background: #ffffff; color: #374151; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
   .btn-fav { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.9); border: none; border-radius: 50%; width: 34px; height: 34px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
 
@@ -135,7 +137,7 @@
 </head>
 <body>
 <header>
-  <h1>🍔 Pedienbragado</h1>
+  <h1>🍔 Pedí en Bragado</h1>
   <div class="user-badge">
     <span id="lblPerfil">Iniciá sesión para ingresar</span>
     <button id="btnCerrarSesion" onclick="cerrarSesion()" style="display:none; background:none; border:none; color:white; cursor:pointer; font-size:11px; text-decoration:underline; margin-left:4px;">(Salir)</button>
@@ -150,7 +152,7 @@
   <!-- PANTALLA EXCLUSIVA DE INICIO DE SESIÓN Y SELECCIÓN DE ROL -->
   <section id="secSeleccionPerfil" style="text-align: center; padding: 20px 0;">
     <div class="card" style="padding: 24px; max-width: 400px; margin: 0 auto;">
-      <h2>Bienvenido a Pedienbragado</h2>
+      <h2>Bienvenido a Pedí en Bragado</h2>
       <p style="font-size: 14px; color: var(--text); margin: 12px 0 20px;">
         Iniciá sesión con tu cuenta para acceder a los comercios o gestionar tu negocio.
       </p>
@@ -251,7 +253,7 @@
         <div class="card" style="padding:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <h3>🏪 Información de Mi Comercio</h3>
-            <span class="badge badge-delivery">HABILITADO</span>
+            <span id="badgeEstadoComercio" class="badge badge-pendiente">PENDIENTE</span>
           </div>
 
           <div id="vistaDatosComercio">
@@ -595,13 +597,7 @@
 <script>
   // Registro del Service Worker para PWA
   if ('serviceWorker' in navigator) {
-    const swCode = `
-      self.addEventListener('install', e => self.skipWaiting());
-      self.addEventListener('activate', e => self.clients.claim());
-      self.addEventListener('fetch', e => e.respondWith(fetch(e.request)));
-    `;
-    const blob = new Blob([swCode], { type: 'application/javascript' });
-    navigator.serviceWorker.register('./sw.js')
+        navigator.serviceWorker.register('./sw.js')
       .then(reg => console.log('SW registrado', reg))
       .catch(err => console.error('SW error:', err));
   }
@@ -610,18 +606,23 @@
   const SUPABASE_URL = 'https://otosptqitpnzrklvkklh.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90b3NwdHFpdHBuenJrbHZra2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzNTc5ODcsImV4cCI6MjEwNTkzMzk4N30.VQRvuIxzwcNGSyKybd70zNkPFPV1joUZyu13Hbz2oiY';
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  supabaseClient.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && usuarioActualId) location.reload(); });
   const ADMIN_EMAIL = 'alan.csup@gmail.com';
   
-  let rolActivo = null;
+  let rolActivo = localStorage.getItem('peb_rol');
   let productosGlobales = [];
   let comerciosGlobales = [];
-  let idsFavoritos = JSON.parse(localStorage.getItem('sl_favoritos')) || [];
+  let idsFavoritos = (() => { try { return JSON.parse(localStorage.getItem('sl_favoritos')) || []; } catch (e) { return []; } })();
   let usuarioActualEmail = null;
   let usuarioActualId = null;
   let miComercioNombre = "";
   let esModoRegistroComprador = false;
   let vendedorFiltroActual = null;
   let deferredPrompt = null;
+  let productosPublicos = [];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const escJs = s => esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+  const soloDigitos = s => String(s ?? '').replace(/\D/g, '');
 
   // PWA CONTROLLER
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -657,11 +658,13 @@
       usuarioActualId = session.user.id;
       actualizarInterfazUsuario();
       await cargarProductosSupabase();
+      if (rolActivo) await seleccionarPerfil(rolActivo);
     } else {
       usuarioActualEmail = null;
       usuarioActualId = null;
       const lbl = document.getElementById('lblPerfil');
       if (lbl) lbl.textContent = "Iniciá sesión para ingresar";
+      cargarProductosSupabase();
       const btnCerrar = document.getElementById('btnCerrarSesion');
       if (btnCerrar) btnCerrar.style.display = 'none';
       mostrarPantallaInicio();
@@ -676,7 +679,7 @@
   }
 
   async function seleccionarPerfil(rol) {
-    rolActivo = rol;
+    rolActivo = rol; localStorage.setItem('peb_rol', rol);
     const { data: { session } } = await supabaseClient.auth.getSession();
 
     if (!session) {
@@ -759,19 +762,22 @@
   }
 
   async function cerrarSesion() {
+    localStorage.removeItem('peb_rol');
     await supabaseClient.auth.signOut();
     usuarioActualEmail = null;
     usuarioActualId = null;
     location.reload();
   }
 
-  function autenticarVendedorManual(e) {
+  async function autenticarVendedorManual(e) {
     e.preventDefault();
-    const emailInput = document.getElementById('authEmail');
-    if (emailInput && emailInput.value) {
-      usuarioActualEmail = emailInput.value.trim().toLowerCase();
-      actualizarInterfazUsuario();
-    }
+    const email = document.getElementById('authEmail').value.trim().toLowerCase();
+    if (!email) return;
+    localStorage.setItem('peb_rol', 'vendedor');
+    const { error } = await supabaseClient.auth.signInWithOtp({
+      email, options: { emailRedirectTo: window.location.href.split('?')[0].split('#')[0] }
+    });
+    alert(error ? 'Error: ' + error.message : '📧 Te enviamos un enlace de acceso. Revisá tu correo.');
   }
   
   // GESTIÓN DEL PERFIL DE COMERCIO
@@ -781,11 +787,14 @@
     const { data } = await supabaseClient
       .from('comercios')
       .select('*')
-      .ilike('email', email)
+      .eq('email', email)
       .maybeSingle();
 
     if (data) {
       miComercioNombre = data.nombre || '';
+      const bd = document.getElementById('badgeEstadoComercio');
+      if (bd) { const est = data.estado || 'pendiente'; bd.textContent = est.toUpperCase();
+        bd.className = 'badge ' + (est === 'aprobado' ? 'badge-aprobado' : est === 'rechazado' ? 'badge-suspendido' : 'badge-pendiente'); }
       
       const imgFoto = document.getElementById('viewVendFoto');
       if (imgFoto) imgFoto.src = data.foto_perfil || 'https://placehold.co/100x100?text=Comercio';
@@ -905,7 +914,7 @@
       );
       const emailsValidos = comerciosValidos.map(c => c.email ? c.email.toLowerCase().trim() : '');
 
-      const productosPublicos = productosGlobales.filter(p => 
+      productosPublicos = productosGlobales.filter(p => 
         p.email_vendedor && emailsValidos.includes(p.email_vendedor.toLowerCase().trim())
       );
       
@@ -928,7 +937,7 @@
       const { data, error } = await supabaseClient
         .from('productos')
         .select('*')
-        .ilike('email_vendedor', usuarioActualEmail);
+        .eq('email_vendedor', usuarioActualEmail);
 
       if (error) throw error;
 
@@ -948,7 +957,7 @@
 
     const { data: opiniones, error } = await clienteSupabase
       .from('valoraciones')
-      .select('*, productos(nombre), comercios(nombre)')
+      .select('*, productos(titulo)')
       .eq('user_id', userId);
 
     if (error) {
@@ -969,9 +978,9 @@
     opiniones.forEach(op => {
       container.innerHTML += `
         <div class="card-opinion-propia" style="border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; margin-bottom: 8px;">
-          <strong>${op.productos?.nombre || op.comercios?.nombre || 'Comercio/Producto'}</strong>
+          <strong>${esc(op.productos?.titulo || 'Producto')}</strong>
           <div>Calificación: ${'⭐'.repeat(op.puntuacion || 5)}</div>
-          <p style="margin: 4px 0; color: #334155;">"${op.comentario || ''}"</p>
+          <p style="margin: 4px 0; color: #334155;">"${esc(op.comentario || '')}"</p>
           <small style="color: #64748b;">Fecha: ${new Date(op.created_at).toLocaleDateString()}</small>
         </div>
       `;
@@ -983,7 +992,7 @@
 
     const { data: puntuaciones, error } = await clienteSupabase
       .from('valoraciones')
-      .select('puntuacion, productos(nombre), comercios(nombre)')
+      .select('puntuacion, productos(titulo)')
       .eq('user_id', userId);
 
     const container = document.getElementById('lista-mis-puntuaciones-container');
@@ -999,7 +1008,7 @@
     puntuaciones.forEach(p => {
       container.innerHTML += `
         <div style="border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 13px;">
-          <strong>${p.productos?.nombre || p.comercios?.nombre || 'Producto/Comercio'}</strong>: ⭐ ${p.puntuacion}/5
+          <strong>${esc(p.productos?.titulo || 'Producto')}</strong>: ⭐ ${p.puntuacion}/5
         </div>
       `;
     });
@@ -1014,7 +1023,7 @@
       return;
     }
 
-    const favs = productosGlobales.filter(p => idsFavoritos.includes(p.id.toString()));
+    const favs = productosPublicos.filter(p => idsFavoritos.includes(p.id.toString()));
     if (favs.length === 0) {
       container.innerHTML = '<p style="color:#64748b; font-size:13px; grid-column:1/-1;">No se encontraron tus favoritos guardados.</p>';
       return;
@@ -1056,7 +1065,7 @@ function cargarMisFavoritos() {
     return;
   }
 
-  const favs = productosGlobales.filter(p => idsFavoritos.includes(p.id.toString()));
+  const favs = productosPublicos.filter(p => idsFavoritos.includes(p.id.toString()));
   if (favs.length === 0) {
     container.innerHTML = '<p style="color:#64748b; font-size:13px; grid-column:1/-1;">No se encontraron tus favoritos guardados.</p>';
     return;
@@ -1065,23 +1074,16 @@ function cargarMisFavoritos() {
   container.innerHTML = favs.map(crearTarjetaHTML).join('');
 }
   // CÁLCULO DE OPINIONES Y ESTRELLAS (ANÓNIMO PARA EL VENDEDOR)
-  function calcularPromedioOpiniones(misProductos) {
-    if (!misProductos.length) return;
-    const totalEstrellas = misProductos.reduce((acc, p) => acc + (p.estrellas || 5), 0);
-    const promedio = (totalEstrellas / misProductos.length).toFixed(1);
-    
-    const elem = document.getElementById('txtPromedioEstrellas');
-    if (elem) elem.innerText = promedio;
-
+  async function calcularPromedioOpiniones(prods) {
     const lista = document.getElementById('listaOpinionesComercio');
-    if (lista) {
-      lista.innerHTML = misProductos.map(p => `
-        <div style="padding: 8px; border-bottom: 1px solid var(--border); font-size: 13px;">
-          <strong>${p.titulo || p.nombre || 'Producto'}</strong> - ⭐ ${p.estrellas || 5}/5
-          <p style="color: #64748b; font-size: 12px;">"${p.descripcion || 'Sin comentarios registrados por compradores.'}"</p>
-        </div>
-      `).join('');
-    }
+    const ids = prods.map(p => p.id);
+    if (!lista || !ids.length) return;
+    const { data } = await supabaseClient.from('valoraciones').select('producto_id,puntuacion,comentario').in('producto_id', ids);
+    const v = data || [];
+    if (!v.length) return;
+    document.getElementById('txtPromedioEstrellas').innerText = (v.reduce((a, x) => a + x.puntuacion, 0) / v.length).toFixed(1);
+    const nombre = Object.fromEntries(prods.map(p => [p.id, p.titulo || p.nombre || 'Producto']));
+    lista.innerHTML = v.map(x => `<div style="padding:8px;border-bottom:1px solid var(--border);font-size:13px;"><strong>${esc(nombre[x.producto_id])}</strong> - ⭐ ${x.puntuacion}/5<p style="color:#64748b;font-size:12px;">"${esc(x.comentario || '')}"</p></div>`).join('');
   }
 
   // RENDERIZAR PERFILES PARA COMPRADOR
@@ -1094,22 +1096,22 @@ function cargarMisFavoritos() {
       return;
     }
 
-    contenedor.innerHTML = comerciosGlobales.map(c => {
-      const nombreLimpio = (c.nombre || '').replace(/'/g, "\\'");
+    contenedor.innerHTML = comerciosGlobales.filter(c => c.estado === 'aprobado' && !c.oculto && (!c.fecha_vencimiento || new Date(c.fecha_vencimiento) > new Date())).map(c => {
+      const nombreLimpio = escJs(c.nombre || '');
       
       return `
         <div class="card" style="padding:16px; text-align:center;">
-          <img src="${c.foto_perfil || 'https://placehold.co/100x100?text=Comercio'}" class="profile-avatar" style="margin: 0 auto 12px auto;" />
-          <h3 style="font-size:16px; margin-bottom:4px;">${c.nombre || 'Comercio'}</h3>
+          <img src="${esc(c.foto_perfil || 'https://placehold.co/100x100?text=Comercio')}" class="profile-avatar" style="margin: 0 auto 12px auto;" />
+          <h3 style="font-size:16px; margin-bottom:4px;">${esc(c.nombre || 'Comercio')}</h3>
           <p style="font-size:12px; color:#d97706; font-weight:bold; margin-bottom:8px;">⭐ ${c.estrellas || 5.0} / 5.0</p>
-          <p style="font-size:13px; color:#475569; margin-bottom:8px;">${c.resena || 'Sin reseña disponible.'}</p>
-          <p style="font-size:12px; color:#64748b; margin-bottom:8px;">📍 ${c.direccion || 'Bragado'}</p>
+          <p style="font-size:13px; color:#475569; margin-bottom:8px;">${esc(c.resena || 'Sin reseña disponible.')}</p>
+          <p style="font-size:12px; color:#64748b; margin-bottom:8px;">📍 ${esc(c.direccion || 'Bragado')}</p>
           
           <button onclick="filtrarPorVendedor('${nombreLimpio}')" class="btn btn-primary" style="margin-bottom:6px; width:100%;">
             🛍️ Ver Productos
           </button>
 
-          ${c.telefono ? `<a href="https://wa.me/549${c.telefono}" target="_blank" class="btn btn-outline" style="width:100%;">📱 Contactar WhatsApp</a>` : ''}
+          ${c.telefono ? `<a href="https://wa.me/549${soloDigitos(c.telefono)}" target="_blank" class="btn btn-outline" style="width:100%;">📱 Contactar WhatsApp</a>` : ''}
         </div>
       `;
     }).join('');
@@ -1181,24 +1183,24 @@ function cargarMisFavoritos() {
         return `
           <tr style="border-bottom:1px solid #e2e8f0;">
             <td style="padding:8px;">
-              <strong>${sol.nombre_comercio}</strong><br>
-              <small style="color:#64748b;">${sol.email}</small>
+              <strong>${esc(sol.nombre_comercio)}</strong><br>
+              <small style="color:#64748b;">${esc(sol.email)}</small>
             </td>
-            <td style="padding:8px;">${sol.telefono}</td>
+            <td style="padding:8px;">${esc(sol.telefono)}</td>
             <td style="padding:8px;">
-              <span class="badge ${sol.estado === 'aprobado' ? 'badge-aprobado' : 'badge-pendiente'}">
-                ${sol.estado.toUpperCase()}
+              <span class="badge ${sol.estado === 'aprobado' ? 'badge-aprobado' : sol.estado === 'rechazado' ? 'badge-suspendido' : 'badge-pendiente'}">
+                ${esc(sol.estado.toUpperCase())}
               </span>
               ${sol.oculto ? '<br><span class="badge badge-suspendido" style="margin-top:4px;">OCULTO</span>' : ''}
-              ${estaVencido ? '<br><span class="badge badge-danger" style="margin-top:4px; background-color:#ef4444; color:white;">VENCIDO</span>' : ''}
+              ${estaVencido ? '<br><span class="badge" style="margin-top:4px; background-color:#ef4444; color:white;">VENCIDO</span>' : ''}
             </td>
             <td style="padding:8px;">${sol.fecha_vencimiento ? sol.fecha_vencimiento.split('T')[0] : 'Sin fecha'}</td>
             <td style="padding:8px; display:flex; gap:4px; flex-wrap:wrap;">
-              <button onclick="cambiarEstadoVendedor('${sol.email}', 'aprobado')" class="btn btn-primary" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">Aprobar</button>
-              <button onclick="renovarMembresiaMensual('${sol.id}', '${sol.fecha_vencimiento}')" class="btn btn-success" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">+1 Mes</button>
-              <button onclick="quitarMembresiaMensual('${sol.id}', '${sol.fecha_vencimiento}')" class="btn btn-secondary" style="padding:4px 8px; font-size:11px; margin:0; width:auto; background-color:#64748b; color:white;">-1 Mes</button>
-              <button onclick="toggleOcultarComercio('${sol.id}', ${sol.oculto})" class="btn btn-warning" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">${sol.oculto ? '👁️ Mostrar' : '🙈 Ocultar'}</button>
-              <button onclick="cambiarEstadoVendedor('${sol.email}', 'rechazado')" class="btn btn-danger" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">Rechazar</button>
+              <button onclick="cambiarEstadoVendedor('${escJs(sol.email)}', 'aprobado')" class="btn btn-primary" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">Aprobar</button>
+              <button onclick="renovarMembresiaMensual('${escJs(sol.id)}', '${sol.fecha_vencimiento}')" class="btn btn-success" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">+1 Mes</button>
+              <button onclick="quitarMembresiaMensual('${escJs(sol.id)}', '${sol.fecha_vencimiento}')" class="btn btn-secondary" style="padding:4px 8px; font-size:11px; margin:0; width:auto; background-color:#64748b; color:white;">-1 Mes</button>
+              <button onclick="toggleOcultarComercio('${escJs(sol.id)}', ${sol.oculto})" class="btn btn-warning" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">${sol.oculto ? '👁️ Mostrar' : '🙈 Ocultar'}</button>
+              <button onclick="cambiarEstadoVendedor('${escJs(sol.email)}', 'rechazado')" class="btn btn-danger" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">Rechazar</button>
             </td>
           </tr>
         `;
@@ -1263,11 +1265,11 @@ function cargarMisFavoritos() {
   }  
 
   function crearTarjetaHTML(item) {
-    const imgUrl = item.imagen || 'https://via.placeholder.com/240x140?text=Comida';
+    const imgUrl = item.imagen || 'https://placehold.co/240x140?text=Comida';
     const estrellas = item.estrellas || 5;
 
-    const tituloLimpio = (item.titulo || item.nombre || '').replace(/'/g, "\\'");
-    const comercioLimpio = (item.comercio || '').replace(/'/g, "\\'");
+    const tituloLimpio = escJs(item.titulo || item.nombre || '');
+    const comercioLimpio = escJs(item.comercio || '');
 
     const comercioNombre = (item.comercio || '').trim().toLowerCase();
     const emailActual = (typeof usuarioActualEmail !== 'undefined' && usuarioActualEmail) ? usuarioActualEmail.trim().toLowerCase() : '';
@@ -1276,27 +1278,27 @@ function cargarMisFavoritos() {
 
     const esAdmin = emailActual !== '' && adminEmail !== '' && emailActual === adminEmail;
     const esDuenio = emailActual !== '' && comercioNombre !== '' && miComercio !== '' && comercioNombre === miComercio;
-    const puedeGestionar = esAdmin || esDuenio;
+    const puedeGestionar = esAdmin || (emailActual !== '' && (item.email_vendedor || '').toLowerCase() === emailActual);
 
     return `
       <div class="card">
         <button class="btn-fav" onclick="toggleFavorito('${item.id}')">
           ${idsFavoritos.includes(item.id.toString()) ? '❤️' : '🤍'}
         </button>
-        <img src="${imgUrl}" alt="${item.titulo || item.nombre}">
+        <img src="${esc(imgUrl)}" alt="${esc(item.titulo || item.nombre)}">
         <div class="card-body">
           <div class="card-title">
-            <span>${item.titulo || item.nombre}</span>
+            <span>${esc(item.titulo || item.nombre)}</span>
             <span class="price">$${Number(item.precio || 0).toLocaleString('es-AR')}</span>
           </div>
 
-          ${item.tiempo_entrega ? `<p style="font-size:11px; color:#16a34a; font-weight:bold; margin-bottom:4px;">⏱ Entrega: ${item.tiempo_entrega}</p>` : ''}
+          ${item.tiempo_entrega ? `<p style="font-size:11px; color:#16a34a; font-weight:bold; margin-bottom:4px;">⏱ Entrega: ${esc(item.tiempo_entrega)}</p>` : ''}
 
           <p style="font-size:12px; color:#64748b; margin-bottom:4px;">
-            🏪 ${item.comercio || 'Local'} | ⭐ ${estrellas}/5
+            🏪 ${esc(item.comercio || 'Local')} | ⭐ ${estrellas}/5
           </p>
-          <p style="font-size:13px; color:#475569; margin-bottom:8px;">${item.descripcion || ''}</p>
-          <span class="badge badge-category">${item.categoria || 'Menú'}</span>
+          <p style="font-size:13px; color:#475569; margin-bottom:8px;">${esc(item.descripcion || '')}</p>
+          <span class="badge badge-category">${esc(item.categoria || 'Menú')}</span>
           
           <button onclick="filtrarPorVendedor('${comercioLimpio}')" class="btn btn-outline" style="margin-top:6px; font-size:11px; padding:4px;">
             🏪 Ver más productos del vendedor
@@ -1306,7 +1308,7 @@ function cargarMisFavoritos() {
             ⭐ Calificar u opinar
           </button>
 
-          ${item.telefono ? `<a href="https://wa.me/549${item.telefono}?text=Hola,\%20quiero\%20pedir:\%20${encodeURIComponent(item.titulo || item.nombre)}" target="_blank" class="btn btn-primary" style="margin-top:6px;">📱 Pedir por WhatsApp</a>` : ''}
+          ${item.telefono ? `<a href="https://wa.me/549${soloDigitos(item.telefono)}?text=Hola,\%20quiero\%20pedir:\%20${encodeURIComponent(item.titulo || item.nombre)}" target="_blank" class="btn btn-primary" style="margin-top:6px;">📱 Pedir por WhatsApp</a>` : ''}
 
           ${puedeGestionar ? `
             <div style="display:flex; gap:4px; margin-top:8px; border-top:1px solid #e2e8f0; padding-top:6px;">
@@ -1344,52 +1346,23 @@ function cargarMisFavoritos() {
   async function guardarOpinionProducto(e) {
     e.preventDefault();
     const id = document.getElementById('opinionProdId').value;
-    const estrellas = parseInt(document.getElementById('opinionEstrellas').value);
-    const texto = document.getElementById('opinionTexto').value.trim();
-
+    const est = parseInt(document.getElementById('opinionEstrellas').value);
+    const txt = document.getElementById('opinionTexto').value.trim();
+    const btn = document.getElementById('btnEnviarOpinion');
+    btn.disabled = true;
     try {
-      const { data: prod, error: fetchErr } = await supabaseClient
-        .from('productos')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (fetchErr) throw fetchErr;
-
-      if (prod) {
-        const descActual = prod.descripcion || '';
-        // CORRECCIÓN: Reseña guardada en modo anónimo sin exponer usuarioActualEmail
-        const nuevaDesc = `${descActual} | Reseña anónima: "${texto}" ⭐${estrellas}/5`;
-
-        const { error: updateErr } = await supabaseClient
-          .from('productos')
-          .update({
-            estrellas: estrellas,
-            descripcion: nuevaDesc
-          })
-          .eq('id', id);
-
-        if (updateErr) throw updateErr;
-
-        // Registrar valoración en tabla 'valoraciones' si existe
-        if (usuarioActualId) {
-          await supabaseClient
-            .from('valoraciones')
-            .insert([{ user_id: usuarioActualId, producto_id: id, puntuacion: estrellas, comentario: texto, created_at: new Date().toISOString() }]);
-        }
-
-        alert("✅ Gracias. Tu calificación ha sido registrada.");
-        cerrarModalOpinion();
-        
-        if (typeof cargarProductosSupabase === 'function') {
-          await cargarProductosSupabase();
-        }
-      }
+      const { error } = await supabaseClient.from('valoraciones')
+        .upsert([{ user_id: usuarioActualId, producto_id: id, puntuacion: est, comentario: txt }], { onConflict: 'user_id,producto_id' });
+      if (error) throw error;
+      alert('✅ Gracias. Tu calificación fue registrada.');
+      document.getElementById('opinionTexto').value = '';
+      cerrarModalOpinion();
+      await cargarProductosSupabase();
     } catch (err) {
-      alert("Error guardando calificación: " + err.message);
-    }
+      alert('Error guardando calificación: ' + err.message);
+    } finally { btn.disabled = false; }
   }
-    
+
   function renderizarProductos(lista) {
     const grid = document.getElementById('contenedorProductos');
     if (!grid) return;
@@ -1422,12 +1395,12 @@ function cargarMisFavoritos() {
     vendedorFiltroActual = nombreComercio;
     const btnNav = document.querySelectorAll('.nav-btn')[0];
     navegarA('secComprador', btnNav);
-    renderizarProductos(productosGlobales);
+    renderizarProductos(productosPublicos);
   }
 
   function mostrarTodosLosProductos() {
     vendedorFiltroActual = null;
-    renderizarProductos(productosGlobales);
+    renderizarProductos(productosPublicos);
   }
 
   // Panel privado para el vendedor
@@ -1463,8 +1436,8 @@ function cargarMisFavoritos() {
     }
 
     grid.innerHTML = misProds.map(p => {
-      const tituloValido = (p.titulo || p.nombre || 'Sin título').replace(/'/g, "\\'");
-      const imgValida = (p.imagen || 'https://via.placeholder.com/80?text=Sin+Imagen').replace(/'/g, "\\'");
+      const tituloValido = esc(p.titulo || p.nombre || 'Sin título');
+      const imgValida = esc(p.imagen || 'https://placehold.co/80?text=Sin+Imagen');
       const precioValido = Number(p.precio) || 0;
 
       return `
@@ -1472,11 +1445,11 @@ function cargarMisFavoritos() {
           <img src="${imgValida}" 
                alt="${tituloValido}"
                style="width: 70px; height: 70px; object-fit: cover; border-radius: 6px; flex-shrink: 0;" 
-               onerror="this.src='https://via.placeholder.com/80?text=Error'" />
+               onerror="this.src='https://placehold.co/80?text=Error'" />
 
           <div style="flex: 1; min-width: 0;">
             <h4 style="margin: 0 0 4px 0; font-size: 15px; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-              ${p.titulo || p.nombre || 'Sin título'}
+              ${tituloValido}
             </h4>
             <p style="margin: 0; font-weight: bold; color: #d97706; font-size: 14px;">
               $${precioValido.toLocaleString('es-AR')}
@@ -1708,7 +1681,7 @@ function cargarMisFavoritos() {
       
     localStorage.setItem('sl_favoritos', JSON.stringify(idsFavoritos));
     if (typeof renderizarProductos === 'function') {
-      renderizarProductos(typeof productosGlobales !== 'undefined' ? productosGlobales : []);
+      filtrarContenido();
     }
   }
 
@@ -1721,7 +1694,7 @@ function cargarMisFavoritos() {
     const cat = selectCat ? selectCat.value : '';
     const orden = selectOrden ? selectOrden.value : '';
 
-    const listaBase = typeof productosGlobales !== 'undefined' ? productosGlobales : [];
+    const listaBase = productosPublicos;
 
     let filtrados = listaBase.filter(p => {
       const coincideTexto = (p.titulo && p.titulo.toLowerCase().includes(busqueda)) || 
@@ -1824,42 +1797,13 @@ function cargarMisFavoritos() {
         password,
         options: { 
           data: { 
-            rol: 'vendedor', 
-            nombre_comercio: nombreComercio 
-          } 
+            rol: 'vendedor', nombre_comercio: nombreComercio, telefono: telefono } 
         }
       });
 
       if (authError) throw authError;
 
-      const { error: dbPerfilError } = await supabaseClient
-        .from('perfiles')
-        .upsert([
-          {
-            id: authData.user ? authData.user.id : undefined,
-            email: email,
-            nombre_comercio: nombreComercio,
-            telefono: telefono,
-            rol: 'vendedor',
-            estado: 'pendiente',
-            created_at: new Date().toISOString()
-          }
-        ], { onConflict: 'email' });
-
-      if (dbPerfilError) throw dbPerfilError;
-
-      const { error: dbComercioError } = await supabaseClient
-        .from('comercios')
-        .upsert([
-          {
-            email: email,
-            nombre: nombreComercio,
-            telefono: telefono,
-            estado: 'pendiente'
-          }
-        ], { onConflict: 'email' });
-
-      if (dbComercioError) throw dbComercioError;
+      
 
       alert('⏳ Solicitud enviada correctamente. Un administrador debe autorizar tu cuenta antes de que tu comercio y productos sean visibles.');
       
@@ -1888,14 +1832,14 @@ function cargarMisFavoritos() {
       const { error: errComercios } = await supabaseClient
         .from('comercios')
         .update({ estado: nuevoEstado, fecha_vencimiento: fechaISO })
-        .ilike('email', emailNormalizado);
+        .eq('email', emailNormalizado);
 
       if (errComercios) console.error("Error al actualizar comercios:", errComercios);
 
       const { error: errPerfiles } = await supabaseClient
         .from('perfiles')
         .update({ estado: nuevoEstado, fecha_vencimiento: fechaISO })
-        .ilike('email', emailNormalizado);
+        .eq('email', emailNormalizado);
 
       if (errPerfiles) console.error("Error al actualizar perfiles:", errPerfiles);
 
@@ -1956,7 +1900,7 @@ function cargarMisFavoritos() {
       const { data, error } = await supabaseClient
         .from('comercios')
         .select('estado, oculto, fecha_vencimiento')
-        .ilike('email', emailClean)
+        .eq('email', emailClean)
         .maybeSingle();
 
       if (error) {
