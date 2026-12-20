@@ -172,11 +172,7 @@
       <p id="txtBannerSub">Pedí directo a los comercios locales sin comisiones.</p>
     </div>
 
-    <div class="featured-card" id="boxDestacado">
-      <span class="badge" style="background:#f59e0b; color:white;">⭐ DESTACADO DE LA SEMANA</span>
-      <h3 style="margin-top:6px;" id="txtNombreDestacado">Rotisería El Buen Gusto</h3>
-      <p style="font-size:13px; color:#78350f;" id="txtDescDestacado">Las mejores empanadas tucumanas y minutas al plato.</p>
-    </div>
+    <div class="featured-card hidden" id="boxDestacado"></div>
 
     <div style="margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap;">
       <input type="text" id="inputBuscar" onkeyup="filtrarContenido()" placeholder="🔍 Buscar plato o negocio..." style="flex:2; padding:8px; border:1px solid var(--border); border-radius:6px;">
@@ -424,10 +420,7 @@
         <label>Título del Banner Principal:</label>
         <input type="text" id="adminBannerTitulo" value="¡Las mejores comidas de tu ciudad!">
       </div>
-      <div class="form-group">
-        <label>Negocio Destacado de la Semana:</label>
-        <input type="text" id="adminDestacadoNombre" value="Rotisería El Buen Gusto">
-      </div>
+      <p style="font-size:12px; color:#64748b; margin-bottom:12px;">⭐ El negocio destacado se elige con el botón "Destacar" en la tabla de vendedores (uno a la vez).</p>
       <button onclick="guardarConfigAdmin()" class="btn btn-primary">Guardar Cambios Visuales</button>
     </div>
     <div class="card" style="padding:16px; margin-bottom:20px;">
@@ -907,6 +900,7 @@
       if (errCom) throw errCom;
 
       comerciosGlobales = comercios || [];
+      renderizarDestacado();
 
       const ahora = new Date();
       const comerciosValidos = comerciosGlobales.filter(c => 
@@ -1087,6 +1081,32 @@ function cargarMisFavoritos() {
   }
 
   // RENDERIZAR PERFILES PARA COMPRADOR
+  function renderizarDestacado() {
+    const box = document.getElementById('boxDestacado');
+    if (!box) return;
+    const ahora = new Date();
+    const c = comerciosGlobales.find(x => x.destacado && x.estado === 'aprobado' && !x.oculto &&
+      (!x.fecha_vencimiento || new Date(x.fecha_vencimiento) > ahora));
+    if (!c) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    const tel = soloDigitos(c.telefono);
+    box.innerHTML = `
+      <span class="badge" style="background:#f59e0b; color:white;">⭐ DESTACADO DE LA SEMANA</span>
+      <div style="display:flex; gap:14px; align-items:center; margin-top:10px; flex-wrap:wrap;">
+        <img src="${esc(c.foto_perfil || 'https://placehold.co/100x100?text=Comercio')}" alt="${esc(c.nombre)}" class="profile-avatar" style="width:84px; height:84px;">
+        <div style="flex:1; min-width:180px;">
+          <h3>${esc(c.nombre || 'Comercio')}</h3>
+          ${c.resena ? `<p style="font-size:13px; color:#78350f; margin:2px 0 6px;">${esc(c.resena)}</p>` : ''}
+          <p style="font-size:13px; color:#78350f;">📍 ${esc(c.direccion || 'Bragado')}</p>
+          ${c.telefono ? `<p style="font-size:13px; color:#78350f;">📱 ${esc(c.telefono)}</p>` : ''}
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button onclick="filtrarPorVendedor('${escJs(c.nombre)}')" class="btn btn-primary">🛍️ Ver productos</button>
+        ${tel ? `<a href="https://wa.me/549${tel}" target="_blank" rel="noopener" class="btn btn-outline">📱 WhatsApp</a>` : ''}
+      </div>`;
+  }
+
   function cargarComerciosPerfiles() {
     const contenedor = document.getElementById('contenedorPerfilesComercios');
     if (!contenedor) return;
@@ -1146,6 +1166,7 @@ function cargarMisFavoritos() {
             telefono: c.telefono || 'Sin teléfono',
             estado: c.estado || 'pendiente',
             oculto: c.oculto || false,
+            destacado: c.destacado || false,
             fecha_vencimiento: c.fecha_vencimiento || null
           });
         }
@@ -1200,6 +1221,7 @@ function cargarMisFavoritos() {
               <button onclick="renovarMembresiaMensual('${escJs(sol.id)}', '${sol.fecha_vencimiento}')" class="btn btn-success" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">+1 Mes</button>
               <button onclick="quitarMembresiaMensual('${escJs(sol.id)}', '${sol.fecha_vencimiento}')" class="btn btn-secondary" style="padding:4px 8px; font-size:11px; margin:0; width:auto; background-color:#64748b; color:white;">-1 Mes</button>
               <button onclick="toggleOcultarComercio('${escJs(sol.id)}', ${sol.oculto})" class="btn btn-warning" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">${sol.oculto ? '👁️ Mostrar' : '🙈 Ocultar'}</button>
+              <button onclick="toggleDestacado('${escJs(sol.id)}', ${!!sol.destacado})" class="btn btn-warning" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">${sol.destacado ? '★ Quitar destacado' : '⭐ Destacar'}</button>
               <button onclick="cambiarEstadoVendedor('${escJs(sol.email)}', 'rechazado')" class="btn btn-danger" style="padding:4px 8px; font-size:11px; margin:0; width:auto;">Rechazar</button>
             </td>
           </tr>
@@ -1856,10 +1878,8 @@ function cargarMisFavoritos() {
 
   function guardarConfigAdmin() {
     const tit = document.getElementById('adminBannerTitulo').value;
-    const dest = document.getElementById('adminDestacadoNombre').value;
-    document.getElementById('txtBannerTitulo').innerText = tit;
-    document.getElementById('txtNombreDestacado').innerText = dest;
-    alert("✅ Cambios visuales actualizados.");
+        document.getElementById('txtBannerTitulo').innerText = tit;
+        alert("✅ Cambios visuales actualizados.");
   }
 
   async function toggleOcultarComercio(comercioId, estadoActualOculto) {
@@ -1889,6 +1909,21 @@ function cargarMisFavoritos() {
 
     } catch (err) {
       alert('Error al cambiar la visibilidad: ' + err.message);
+    }
+  }
+
+  async function toggleDestacado(id, actual) {
+    try {
+      if (!actual) {
+        const { error: e1 } = await supabaseClient.from('comercios').update({ destacado: false }).eq('destacado', true);
+        if (e1) throw e1;
+      }
+      const { error } = await supabaseClient.from('comercios').update({ destacado: !actual }).eq('id', id);
+      if (error) throw error;
+      await cargarGestionVendedores();
+      await cargarProductosSupabase();
+    } catch (err) {
+      alert('Error al cambiar el destacado: ' + err.message);
     }
   }
 
